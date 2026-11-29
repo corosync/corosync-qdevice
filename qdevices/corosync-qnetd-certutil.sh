@@ -97,10 +97,7 @@ create_new_noise_file() {
     if [ ! -e "$noise_file" ];then
         echo "Creating new noise file $noise_file"
 
-        if ! head -c 64 /dev/urandom > "$noise_file"; then
-            rm -f -- "$noise_file"
-            return 1
-        fi
+        head -c 64 /dev/urandom > "$noise_file"
 
         chown_ref_cfgdir "$noise_file"
         chmod "$(get_perm)" "$noise_file"
