@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015-2020 Red Hat, Inc.
+ * Copyright (c) 2015-2026 Red Hat, Inc.
  *
  * All rights reserved.
  *
@@ -495,6 +495,13 @@ tlv_iter_next(struct tlv_iterator *tlv_iter)
 		tlv_iter->iter_next_called = 1;
 		tlv_iter->current_pos = tlv_iter->msg_header_len;
 
+		/*
+		 * Message without any TLV
+		 */
+		if (tlv_iter->current_pos >= tlv_iter->msg_len) {
+			return (0);
+		}
+
 		goto check_tlv_validity;
 	}
 
@@ -508,6 +515,13 @@ tlv_iter_next(struct tlv_iterator *tlv_iter)
 	tlv_iter->current_pos += TLV_TYPE_LENGTH + TLV_LENGTH_LENGTH + len;
 
 check_tlv_validity:
+	/*
+	 * Check if tlv is valid = contains at least type and length fields
+	 */
+	if (tlv_iter->current_pos + TLV_TYPE_LENGTH + TLV_LENGTH_LENGTH > tlv_iter->msg_len) {
+		return (-1);
+	}
+
 	/*
 	 * Check if tlv is valid = is not larger than whole message
 	 */

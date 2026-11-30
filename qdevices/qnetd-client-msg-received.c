@@ -144,6 +144,18 @@ qnetd_client_msg_received_preinit(struct qnetd_instance *instance, struct qnetd_
 {
 	struct send_buffer_list_entry *send_buffer;
 
+	if (client->preinit_received) {
+		log(LOG_ERR, "Received unexpected duplicate preinit message. "
+		    "Sending error reply.");
+
+		if (qnetd_client_send_err(client, msg->seq_number_set, msg->seq_number,
+		    TLV_REPLY_ERROR_CODE_UNEXPECTED_MESSAGE) != 0) {
+			return (-1);
+		}
+
+		return (0);
+	}
+
 	if (msg->cluster_name == NULL) {
 		log(LOG_ERR, "Received preinit message without cluster name. "
 		    "Sending error reply.");
@@ -1163,6 +1175,8 @@ qnetd_client_msg_received(struct qnetd_instance *instance, struct qnetd_client *
 	int ret_val;
 	int msg_processed;
 
+	ret_val = 0;
+
 	qnetd_client_dpd_timer_reschedule(instance, client);
 
 	msg_decoded_init(&msg);
@@ -1177,13 +1191,11 @@ qnetd_client_msg_received(struct qnetd_instance *instance, struct qnetd_client *
 
 		if (qnetd_client_send_err(client, msg.seq_number_set, msg.seq_number,
 		    TLV_REPLY_ERROR_CODE_ERROR_DECODING_MSG) != 0) {
-			return (-1);
+			ret_val = -1;
 		}
 
-		return (0);
+		goto exit_destroy;
 	}
-
-	ret_val = 0;
 
 	msg_processed = 0;
 	switch (msg.type) {
@@ -1277,6 +1289,7 @@ qnetd_client_msg_received(struct qnetd_instance *instance, struct qnetd_client *
 		}
 	}
 
+exit_destroy:
 	msg_decoded_destroy(&msg);
 
 	return (ret_val);

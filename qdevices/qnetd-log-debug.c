@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015-2019 Red Hat, Inc.
+ * Copyright (c) 2015-2026 Red Hat, Inc.
  *
  * All rights reserved.
  *
@@ -123,7 +123,7 @@ qnetd_log_debug_client_disconnect(struct qnetd_client *client, int server_going_
 
 	log(LOG_DEBUG, "Client %s (init_received %u, cluster %s, node_id "
 	    UTILS_PRI_NODE_ID") disconnect%s", client->addr_str, client->init_received,
-	    client->cluster_name, client->node_id,
+	    (client->cluster_name != NULL ? client->cluster_name : "(null)"), client->node_id,
 	    (server_going_down ? " (server is going down)" : ""));
 }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015-2020 Red Hat, Inc.
+ * Copyright (c) 2015-2026 Red Hat, Inc.
  *
  * All rights reserved.
  *
@@ -880,10 +880,11 @@ msg_decoded_destroy(struct msg_decoded *decoded_msg)
 
 /*
  *  0 - No error
- * -1 - option with invalid length
+ * -1 - Option with invalid length
  * -2 - Unable to allocate memory
  * -3 - Inconsistent msg (tlv len > msg size)
- * -4 - invalid option content
+ * -4 - Invalid option content
+ * -5 - Repeated option (only for options which cannot be used multiple times)
  */
 int
 msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
@@ -912,6 +913,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 
 		switch (opt_type) {
 		case TLV_OPT_MSG_SEQ_NUMBER:
+			if (decoded_msg->seq_number_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
 				return (res);
 			}
@@ -920,12 +925,20 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->seq_number = u32;
 			break;
 		case TLV_OPT_CLUSTER_NAME:
+			if (decoded_msg->cluster_name != NULL) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_str(&tlv_iter, &decoded_msg->cluster_name,
 			    &decoded_msg->cluster_name_len)) != 0) {
 				return (-2);
 			}
 			break;
 		case TLV_OPT_TLS_SUPPORTED:
+			if (decoded_msg->tls_supported_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_tls_supported(&tlv_iter,
 			    &decoded_msg->tls_supported)) != 0) {
 				return (res);
@@ -934,6 +947,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->tls_supported_set = 1;
 			break;
 		case TLV_OPT_TLS_CLIENT_CERT_REQUIRED:
+			if (decoded_msg->tls_client_cert_required_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_client_cert_required(&tlv_iter,
 			    &decoded_msg->tls_client_cert_required)) != 0) {
 				return (res);
@@ -942,7 +959,9 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->tls_client_cert_required_set = 1;
 			break;
 		case TLV_OPT_SUPPORTED_MESSAGES:
-			free(decoded_msg->supported_messages);
+			if (decoded_msg->supported_messages != NULL) {
+				return (-5);
+			}
 
 			if ((res = tlv_iter_decode_u16_array(&tlv_iter, &u16a,
 			    &decoded_msg->no_supported_messages)) != 0) {
@@ -964,7 +983,9 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			free(u16a);
 			break;
 		case TLV_OPT_SUPPORTED_OPTIONS:
-			free(decoded_msg->supported_options);
+			if (decoded_msg->supported_options != NULL) {
+				return (-5);
+			}
 
 			if ((res = tlv_iter_decode_supported_options(&tlv_iter,
 			    &decoded_msg->supported_options,
@@ -973,6 +994,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			}
 			break;
 		case TLV_OPT_REPLY_ERROR_CODE:
+			if (decoded_msg->reply_error_code_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_reply_error_code(&tlv_iter,
 			    &decoded_msg->reply_error_code)) != 0) {
 				return (res);
@@ -981,6 +1006,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->reply_error_code_set = 1;
 			break;
 		case TLV_OPT_SERVER_MAXIMUM_REQUEST_SIZE:
+			if (decoded_msg->server_maximum_request_size_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
 				return (res);
 			}
@@ -989,6 +1018,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->server_maximum_request_size = u32;
 			break;
 		case TLV_OPT_SERVER_MAXIMUM_REPLY_SIZE:
+			if (decoded_msg->server_maximum_reply_size_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
 				return (res);
 			}
@@ -997,6 +1030,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->server_maximum_reply_size = u32;
 			break;
 		case TLV_OPT_NODE_ID:
+			if (decoded_msg->node_id_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
 				return (res);
 			}
@@ -1005,7 +1042,9 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->node_id = u32;
 			break;
 		case TLV_OPT_SUPPORTED_DECISION_ALGORITHMS:
-			free(decoded_msg->supported_decision_algorithms);
+			if (decoded_msg->supported_decision_algorithms != NULL) {
+				return (-5);
+			}
 
 			if ((res = tlv_iter_decode_supported_decision_algorithms(&tlv_iter,
 			    &decoded_msg->supported_decision_algorithms,
@@ -1014,6 +1053,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			}
 			break;
 		case TLV_OPT_DECISION_ALGORITHM:
+			if (decoded_msg->decision_algorithm_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_decision_algorithm(&tlv_iter,
 			    &decoded_msg->decision_algorithm)) != 0) {
 				return (res);
@@ -1022,6 +1065,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->decision_algorithm_set = 1;
 			break;
 		case TLV_OPT_HEARTBEAT_INTERVAL:
+			if (decoded_msg->heartbeat_interval_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
 				return (res);
 			}
@@ -1030,6 +1077,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->heartbeat_interval = u32;
 			break;
 		case TLV_OPT_RING_ID:
+			if (decoded_msg->ring_id_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_ring_id(&tlv_iter, &ring_id)) != 0) {
 				return (res);
 			}
@@ -1038,6 +1089,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			memcpy(&decoded_msg->ring_id, &ring_id, sizeof(ring_id));
 			break;
 		case TLV_OPT_CONFIG_VERSION:
+			if (decoded_msg->config_version_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_u64(&tlv_iter, &u64)) != 0) {
 				return (res);
 			}
@@ -1046,17 +1101,28 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->config_version = u64;
 			break;
 		case TLV_OPT_DATA_CENTER_ID:
+			if (decoded_msg->data_center_id_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
 				return (res);
 			}
 
+			decoded_msg->data_center_id_set = 1;
 			decoded_msg->data_center_id = u32;
 			break;
 		case TLV_OPT_NODE_STATE:
+			if (decoded_msg->node_state_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_node_state(&tlv_iter,
 			    &decoded_msg->node_state)) != 0) {
 				return (res);
 			}
+
+			decoded_msg->node_state_set = 1;
 			break;
 		case TLV_OPT_NODE_INFO:
 			if ((res = tlv_iter_decode_node_info(&tlv_iter, &node_info)) != 0) {
@@ -1068,6 +1134,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			}
 			break;
 		case TLV_OPT_NODE_LIST_TYPE:
+			if (decoded_msg->node_list_type_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_node_list_type(&tlv_iter,
 			    &decoded_msg->node_list_type)) != 0) {
 				return (res);
@@ -1076,6 +1146,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->node_list_type_set = 1;
 			break;
 		case TLV_OPT_VOTE:
+			if (decoded_msg->vote_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_vote(&tlv_iter, &decoded_msg->vote)) != 0) {
 				return (res);
 			}
@@ -1083,6 +1157,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->vote_set = 1;
 			break;
 		case TLV_OPT_QUORATE:
+			if (decoded_msg->quorate_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_quorate(&tlv_iter,
 			    &decoded_msg->quorate)) != 0) {
 				return (res);
@@ -1091,6 +1169,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			decoded_msg->quorate_set = 1;
 			break;
 		case TLV_OPT_TIE_BREAKER:
+			if (decoded_msg->tie_breaker_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_tie_breaker(&tlv_iter, &tie_breaker)) != 0) {
 				return (res);
 			}
@@ -1099,12 +1181,22 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
 			memcpy(&decoded_msg->tie_breaker, &tie_breaker, sizeof(tie_breaker));
 			break;
 		case TLV_OPT_HEURISTICS:
+			if (decoded_msg->heuristics_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_heuristics(&tlv_iter,
 			    &decoded_msg->heuristics)) != 0) {
 				return (res);
 			}
+
+			decoded_msg->heuristics_set = 1;
 			break;
 		case TLV_OPT_KEEP_ACTIVE_PARTITION_TIE_BREAKER:
+			if (decoded_msg->keep_active_partition_tie_breaker_set) {
+				return (-5);
+			}
+
 			if ((res = tlv_iter_decode_keep_active_partition_tie_breaker(&tlv_iter,
 			    &keep_active_partition_tb)) != 0) {
 				return (res);

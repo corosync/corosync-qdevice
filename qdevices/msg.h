@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015-2020 Red Hat, Inc.
+ * Copyright (c) 2015-2026 Red Hat, Inc.
  *
  * All rights reserved.
  *
@@ -103,7 +103,9 @@ struct msg_decoded {
 	struct tlv_ring_id ring_id;	/* Valid only if ring_id_set != 0 */
 	uint8_t config_version_set;
 	uint64_t config_version;	/* Valid only if config_version_set != 0 */
+	uint8_t data_center_id_set;
 	uint32_t data_center_id;	/* Valid only if != 0 */
+	uint8_t node_state_set;
 	enum tlv_node_state node_state;	/* Valid only if != TLV_NODE_STATE_NOT_SET */
 	struct node_list nodes;		/* Valid only if node_list_is_empty(nodes) != 0 */
 	uint8_t node_list_type_set;
@@ -114,6 +116,7 @@ struct msg_decoded {
 	enum tlv_quorate quorate;	/* Valid only if quorate_set != 0 */
 	uint8_t tie_breaker_set;
 	struct tlv_tie_breaker tie_breaker;
+	uint8_t heuristics_set;
 	enum tlv_heuristics heuristics;	/* Always valid but can be TLV_HEURISTICS_UNDEFINED */
 	enum tlv_keep_active_partition_tie_breaker keep_active_partition_tie_breaker;
 	uint8_t keep_active_partition_tie_breaker_set;

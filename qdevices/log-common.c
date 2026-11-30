@@ -73,6 +73,9 @@ log_common_msg_decode_error(int ret)
 	case -4:
 		log(LOG_WARNING, "Received message with option with invalid value");
 		break;
+	case -5:
+		log(LOG_WARNING, "Received message with unexpected duplicate option");
+		break;
 	default:
 		log(LOG_ERR, "Unknown error occurred when decoding message");
 		break;

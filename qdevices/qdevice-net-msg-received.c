@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2015-2020 Red Hat, Inc.
+ * Copyright (c) 2015-2026 Red Hat, Inc.
  *
  * All rights reserved.
  *
@@ -861,6 +861,8 @@ qdevice_net_msg_received(struct qdevice_net_instance *instance)
 	int ret_val;
 	int msg_processed;
 
+	ret_val = 0;
+
 	msg_decoded_init(&msg);
 
 	res = msg_decode(&instance->receive_buffer, &msg);
@@ -872,10 +874,10 @@ qdevice_net_msg_received(struct qdevice_net_instance *instance)
 		log(LOG_ERR, "Disconnecting from server");
 		instance->disconnect_reason = QDEVICE_NET_DISCONNECT_REASON_MSG_DECODE_ERROR;
 
-		return (-1);
-	}
+		ret_val = -1;
 
-	ret_val = 0;
+		goto exit_destroy;
+	}
 
 	msg_processed = 0;
 
@@ -964,6 +966,7 @@ qdevice_net_msg_received(struct qdevice_net_instance *instance)
 		ret_val = -1;
 	}
 
+exit_destroy:
 	msg_decoded_destroy(&msg);
 
 	return (ret_val);
